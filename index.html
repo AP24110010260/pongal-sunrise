@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A browser adventure celebrating Pongal, the Tamil harvest festival: gather six gifts, solve interactive Kolam light-circuit puzzles, cook Pongal, and bring the sunrise.">
+<meta name="theme-color" content="#0e4a55">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e4a55'/%3E%3Cellipse cx='32' cy='38' rx='20' ry='17' fill='%23b5582f'/%3E%3Crect x='19' y='15' width='26' height='9' rx='4' fill='%239a4522'/%3E%3Cpath d='M16 34l8 7 8-7 8 7 8-7' fill='none' stroke='%23fff4d6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='20' y1='22' x2='44' y2='22' stroke='%23ffd23f' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='11' r='4' fill='%23ffdc6b'/%3E%3C/svg%3E">
+<title>Pongal: Sunrise of the Harvest</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hud">
+    <div class="hud-left">
+      <span id="goal"></span>
+      <div id="pips" aria-label="Progress"></div>
+    </div>
+    <div class="hud-buttons">
+      <button id="mute" type="button">Sound on</button>
+      <button id="pause" type="button">Pause</button>
+    </div>
+  </header>
+  <div class="stage">
+    <canvas id="game" width="640" height="480" aria-label="Game area"></canvas>
+  </div>
+  <div id="bag"></div>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <nav id="actions" aria-label="Game actions"></nav>
+</main>
+<script src="js/audio.js"></script>
+<script src="js/kolam.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
