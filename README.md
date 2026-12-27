@@ -53,14 +53,15 @@ Most festival-themed minigames treat cultural motifs as background decoration. I
 
 Choose **Easy**, **Medium**, or **Hard** right from the title screen:
 
-| Mode | Sunrise Timer | Kolam Step Limit | Hints | Harvest Speed / Band | Heat Decay | Score Multiplier |
-|---|---|---|---|---|---|---|
-| **Easy** | No limit (cozy) | Unlimited | Unlimited | `0.8×` / Wider | Gentle (`8/s`) | `1.0×` |
-| **Medium** *(default)* | `6:00` | `Par + 14` | `3` | `1.0×` / Standard | Standard (`11/s`) | `1.25×` |
-| **Hard** | `3:30` | `Par + 6` | `1` | `1.32×` / Tighter | Brisk (`14.5/s`) | `1.6×` |
+| Mode | Sunrise Timer | Kolam Level Timer | Kolam Step Limit | Hints | Harvest Speed / Band | Heat Decay | Score Multiplier |
+|---|---|---|---|---|---|---|---|
+| **Easy** | No limit | No limit | Unlimited | Unlimited | `0.8×` / Wider | Gentle (`8/s`) | `1.0×` |
+| **Medium** *(default)* | `7:30` | Dynamic (`~85–205s`) | `Par + 12 + size` | `3` | `1.0×` / Standard | Standard (`11/s`) | `1.25×` |
+| **Hard** | `4:30` | Dynamic (`~60–150s`) | `Par + 5 + ⌊size/2⌋` | `1` | `1.32×` / Tighter | Brisk (`14.5/s`) | `1.6×` |
 
-- Reaching `0:00` in **Medium** or **Hard** triggers a friendly **Sunset Fell** summary with quick **Try again** / **Switch to Easy** buttons.
-- Running out of steps on a Kolam lets you press **Reset (`R`)** to retry that shrine immediately without losing overall progress.
+- **Complex Kolam Shrines:** Winding paths now include **required Diya checkpoint lamps** (1–3 depending on board size & mode) that sunlight must ignite *before* reaching the pot, **brass-clamped locked anchor tiles** on `4×4` & `5×5` boards, and **T-junction / 4-way cross decoys**.
+- Each shrine awards a **time bonus** for remaining level seconds; running out of time or steps lets you press **Reset (`R`)** to restart just that shrine cleanly.
+- Reaching `0:00` on the global sunrise timer triggers **Sunset Fell** with quick **Try again** / **Switch to Easy** buttons.
 
 ### Additional Quality-of-Life Features
 - **Quick Help Overlay (`?` / `Esc`):** View controls and festival context from any scene without losing progress.

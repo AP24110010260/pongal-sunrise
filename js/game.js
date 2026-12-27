@@ -28,20 +28,20 @@ const MODES = {
   },
   medium: {
     label: 'Medium',
-    timeLimit: 360, // 6:00
+    timeLimit: 450, // 7:30 global sunrise budget matching deeper Kolams
     cropSpeed: 1,
     bandBonus: 0,
-    stepExtra: 14,
+    stepExtra: 12,
     hints: 3,
     heatDecay: 11,
     scoreMult: 1.25,
   },
   hard: {
     label: 'Hard',
-    timeLimit: 210, // 3:30
+    timeLimit: 270, // 4:30 global sunrise budget matching deeper Kolams
     cropSpeed: 1.32,
     bandBonus: -0.025,
-    stepExtra: 6,
+    stepExtra: 5,
     hints: 1,
     heatDecay: 14.5,
     scoreMult: 1.6,
@@ -174,6 +174,11 @@ function reset(saved = {}) {
     hintTimer: 0,
     stepLimit: 0,
     outOfSteps: false,
+    levelTimeLimit: 0,
+    levelTimeLeft: 0,
+    levelTimeOut: false,
+    checkpoints: [],
+    locked: [],
     autoInteract: null,
     showHelp: false,
     ...saved,
@@ -219,8 +224,8 @@ function setMode(m) {
 
 function modeSummary(m) {
   const c = MODES[m];
-  const t = c.timeLimit ? `${fmtTime(c.timeLimit)} timer` : 'No timer';
-  const st = c.stepExtra ? `Par+${c.stepExtra} steps` : 'Unlimited steps';
+  const t = c.timeLimit ? `${fmtTime(c.timeLimit)} + level timers` : 'No timer';
+  const st = c.stepExtra ? 'Limited steps' : 'Unlimited steps';
   const h = Number.isFinite(c.hints) ? `${c.hints} hint${c.hints === 1 ? '' : 's'}` : 'Unlimited hints';
   return `${c.label}: ${t} • ${st} • ${h} • ${c.scoreMult}× score`;
 }
@@ -368,7 +373,7 @@ function setupKolamButtons() {
     buttons([[s.level < 3 ? 'Next pattern' : 'Return to village', s.level < 3 ? kolam : village]]);
     return;
   }
-  if (s.outOfSteps) {
+  if (s.outOfSteps || s.levelTimeOut) {
     buttons([
       ['Reset pattern (R)', resetKolam],
       ['Back', village, 'secondary'],
@@ -386,14 +391,19 @@ function setupKolamButtons() {
 function kolam() {
   s.scene = 'kolam';
   s.n = 3 + s.level;
-  const board = Kolam.create(s.n);
+  const board = Kolam.create(s.n, { mode: s.mode });
   s.tiles = board.tiles;
   s.initialTiles = board.initial;
   s.solution = board.solution;
   s.pathIndices = board.pathIndices;
+  s.checkpoints = board.checkpoints;
+  s.locked = board.locked;
   s.par = board.par;
   const extra = modeCfg().stepExtra;
-  s.stepLimit = extra ? s.par + extra : 0;
+  s.stepLimit = extra ? s.par + extra + (s.mode === 'medium' ? s.n : Math.floor(s.n / 2)) : 0;
+  s.levelTimeLimit = Kolam.levelTimer(s.n, s.par, s.mode);
+  s.levelTimeLeft = s.levelTimeLimit;
+  s.levelTimeOut = false;
   s.outOfSteps = false;
   s.tileAngles = Array(s.n * s.n).fill(0);
   s.turns = 0;
@@ -403,8 +413,10 @@ function kolam() {
   s.hoverTile = -1;
   s.focusTile = 0;
   Sound.setScene('kolam');
-  const limitNote = s.stepLimit ? ` (${s.stepLimit} steps max)` : '';
-  say(`Pattern ${s.level + 1} of 3${limitNote}: carry sunlight from the sun (left) to the pot (right).`);
+  const diyaNote = `${s.checkpoints.length} Diya${s.checkpoints.length === 1 ? '' : 's'}`;
+  const lockNote = s.locked.length ? ` • ${s.locked.length} locked anchor${s.locked.length === 1 ? '' : 's'}` : '';
+  const timeNote = s.levelTimeLimit ? ` • ${fmtTime(s.levelTimeLimit)}` : '';
+  say(`Pattern ${s.level + 1}/3: light ${diyaNote} and reach the pot${lockNote}${timeNote}.`);
   setupKolamButtons();
 }
 
@@ -414,19 +426,21 @@ function resetKolam() {
   s.tileAngles = Array(s.n * s.n).fill(0);
   s.turns = 0;
   s.outOfSteps = false;
+  s.levelTimeLeft = s.levelTimeLimit;
+  s.levelTimeOut = false;
   s.hintTile = -1;
   s.hintTimer = 0;
-  say('Board reset. Try again!');
+  say('Board reset. Timer and steps restored!');
   setupKolamButtons();
 }
 
 function showKolamHint() {
-  if (s.scene !== 'kolam' || s.done || s.outOfSteps) return;
+  if (s.scene !== 'kolam' || s.done || s.outOfSteps || s.levelTimeOut) return;
   if (s.hintsLeft <= 0) {
     Sound.bad();
     return say(`No hints left in ${modeCfg().label} mode.`);
   }
-  const idx = Kolam.hint(s.tiles, s.solution, s.pathIndices);
+  const idx = Kolam.hint(s.tiles, s.solution, s.pathIndices, s.locked);
   if (idx < 0) return;
   if (Number.isFinite(s.hintsLeft)) s.hintsLeft--;
   s.hintTile = idx;
@@ -438,7 +452,15 @@ function showKolamHint() {
 }
 
 function rotateKolamTile(i) {
-  if (s.done || s.outOfSteps || i < 0 || i >= s.n * s.n) return;
+  if (s.done || s.outOfSteps || s.levelTimeOut || i < 0 || i >= s.n * s.n) return;
+  if (s.locked && s.locked.includes(i)) {
+    Sound.bad();
+    const size = KOLAM_BOARD / s.n;
+    const tx = KOLAM_OX + (i % s.n) * size + size / 2;
+    const ty = KOLAM_OY + Math.floor(i / s.n) * size + size / 2;
+    spawnPopup('Locked', tx, ty - 14, '#e8cb8c', 15);
+    return say('That brass-clamped tile is a locked anchor—build the path around it!');
+  }
   s.tiles[i] = Kolam.rotate(s.tiles[i]);
   s.tileAngles[i] = (s.tileAngles[i] || 0) - Math.PI / 2;
   s.turns++;
@@ -448,13 +470,15 @@ function rotateKolamTile(i) {
   }
   Sound.rotate();
 
-  const res = Kolam.trace(s.tiles, s.n);
+  const res = Kolam.trace(s.tiles, s.n, s.checkpoints);
   if (!res.solved) {
     if (s.stepLimit && s.turns >= s.stepLimit) {
       s.outOfSteps = true;
       Sound.bad();
       say('Out of steps! Press Reset (R) to try this shrine again.');
       setupKolamButtons();
+    } else if (res.diyasLit < (s.checkpoints || []).length && res.lit.has(s.n * s.n - 1) && (s.tiles[s.n * s.n - 1] & 2) !== 0) {
+      say(`Pot reached, but light all ${s.checkpoints.length} Diya checkpoints (${res.diyasLit}/${s.checkpoints.length} lit)!`);
     }
     return;
   }
@@ -463,7 +487,8 @@ function rotateKolamTile(i) {
   const earnedStars = Kolam.stars(s.turns, s.par);
   s.kolamStars[s.level] = earnedStars;
   s.level++;
-  const base = Math.max(150, 520 - Math.max(0, s.turns - s.par) * 15) + earnedStars * 40;
+  const timeBonus = s.levelTimeLimit ? Math.round(s.levelTimeLeft * 2) : 0;
+  const base = Math.max(150, 520 - Math.max(0, s.turns - s.par) * 15) + earnedStars * 40 + timeBonus;
   const gained = addPoints(base);
   s.lastKolamScore = gained;
   Sound.shrineLit();
@@ -576,6 +601,15 @@ function finale() {
 
 function update(dt) {
   s.time += dt;
+  if (s.scene === 'kolam' && !s.done && !s.outOfSteps && !s.levelTimeOut && s.levelTimeLimit > 0) {
+    s.levelTimeLeft = Math.max(0, s.levelTimeLeft - dt);
+    if (s.levelTimeLeft <= 0) {
+      s.levelTimeOut = true;
+      Sound.bad();
+      say("Time's up on this shrine! Press Reset (R) to restart it with a fresh timer.");
+      setupKolamButtons();
+    }
+  }
   if (modeCfg().timeLimit > 0 && ['village', 'harvest', 'kolam', 'cook'].includes(s.scene)) {
     s.timeLeft = Math.max(0, s.timeLeft - dt);
     if (s.timeLeft <= 0) return timeoutScene();

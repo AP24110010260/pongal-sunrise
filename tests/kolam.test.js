@@ -1,4 +1,5 @@
-// Zero-dependency logic test suite for Kolam circuit generation, tracing, hints, and scoring.
+// Zero-dependency logic test suite for Kolam circuit generation, Diya checkpoints,
+// locked anchor tiles, per-level timers, hints, and star scoring.
 // Run with: node tests/kolam.test.js
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -26,28 +27,47 @@ assert.equal(Kolam.stars(12, 10), 3);
 assert.equal(Kolam.stars(15, 10), 2);
 assert.equal(Kolam.stars(30, 10), 1);
 
-// 4. Generated boards across all 3 shrine sizes (3x3, 4x4, 5x5).
-for (const n of [3, 4, 5]) {
-  for (let trial = 0; trial < 200; trial++) {
-    const board = Kolam.create(n);
-    assert.equal(board.tiles.length, n * n);
-    assert.equal(board.solution.length, n * n);
-    assert.equal(board.initial.length, n * n);
-    assert.equal(Kolam.trace(board.tiles, n).solved, false, `Board n=${n} started solved`);
-    assert.equal(Kolam.trace(board.solution, n).solved, true, `Solution n=${n} must be solvable`);
+// 4. Stress-test 900 generated boards (3 sizes x 3 modes x 100 trials).
+for (const mode of ['easy', 'medium', 'hard']) {
+  for (const n of [3, 4, 5]) {
+    for (let trial = 0; trial < 100; trial++) {
+      const board = Kolam.create(n, { mode });
+      assert.equal(board.tiles.length, n * n);
+      assert.equal(board.solution.length, n * n);
+      assert.ok(board.checkpoints.length >= 1, `Expected >=1 Diya checkpoint for n=${n}, mode=${mode}`);
+      for (const li of board.locked) {
+        assert.equal(board.tiles[li], board.solution[li], 'Locked tile must start solved');
+        assert.ok(!board.checkpoints.includes(li), 'Locked tile must not overlap a checkpoint');
+      }
+      assert.equal(
+        Kolam.trace(board.tiles, n, board.checkpoints).solved,
+        false,
+        `Board n=${n} mode=${mode} started solved`
+      );
+      assert.equal(
+        Kolam.trace(board.solution, n, board.checkpoints).solved,
+        true,
+        `Solution n=${n} mode=${mode} must light all checkpoints and reach pot`
+      );
 
-    // Solving strictly via hint() must converge to a solved state.
-    const work = [...board.tiles];
-    let steps = 0;
-    while (!Kolam.trace(work, n).solved) {
-      const idx = Kolam.hint(work, board.solution, board.pathIndices);
-      assert.ok(idx >= 0 && idx < n * n, `Hint returned invalid index ${idx} for n=${n}`);
-      work[idx] = Kolam.rotate(work[idx]);
-      steps++;
-      assert.ok(steps <= n * n * 4, `Hint solver exceeded step bound for n=${n}`);
+      // Level timer scaling checks.
+      const timer = Kolam.levelTimer(n, board.par, mode);
+      if (mode === 'easy') assert.equal(timer, 0);
+      else assert.ok(timer >= 40 && timer <= 300, `Unexpected levelTimer=${timer} for n=${n} par=${board.par} mode=${mode}`);
+
+      // Solving strictly via hint() must never touch locked tiles and must converge within par+safety.
+      const work = [...board.tiles];
+      let steps = 0;
+      while (!Kolam.trace(work, n, board.checkpoints).solved) {
+        const idx = Kolam.hint(work, board.solution, board.pathIndices, board.locked);
+        assert.ok(idx >= 0 && idx < n * n, `Hint returned invalid index ${idx}`);
+        assert.ok(!board.locked.includes(idx), 'Hint must never return a locked tile');
+        work[idx] = Kolam.rotate(work[idx]);
+        steps++;
+        assert.ok(steps <= board.par + 2, `Hint solver exceeded par bound (${steps} > ${board.par}) for n=${n} mode=${mode}`);
+      }
     }
-    assert.ok(board.par >= 3, `Par must be >= 3 for n=${n}`);
   }
 }
 
-console.log('PASS: Kolam tests (rotations, minTurns, stars, 600 generated boards across 3x3/4x4/5x5)');
+console.log('PASS: Kolam tests (900 boards across 3x3/4x4/5x5 x easy/medium/hard, Diyas, locks, timers, hints)');

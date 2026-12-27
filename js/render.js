@@ -276,7 +276,10 @@ function drawKolam() {
   const ox = (640 - boardSize) / 2;
   const oy = 76;
   const size = boardSize / s.n;
-  const { lit, solved } = Kolam.trace(s.tiles, s.n);
+  const checkpoints = s.checkpoints || [];
+  const cpSet = new Set(checkpoints);
+  const lockSet = new Set(s.locked || []);
+  const { lit, diyasLit, solved } = Kolam.trace(s.tiles, s.n, checkpoints);
 
   // 3D raised stone courtyard pedestal with soft drop shadow
   box('rgba(10,4,2,.6)', ox - 14, oy - 4, boardSize + 28, boardSize + 28, 22);
@@ -323,17 +326,22 @@ function drawKolam() {
     const mx = x + size / 2;
     const my = y + size / 2;
     const isLit = lit.has(i);
-    const isHover = !solved && (s.hoverTile === i || s.focusTile === i);
+    const isLocked = lockSet.has(i);
+    const isCheckpoint = cpSet.has(i);
+    const isHover = !solved && !isLocked && (s.hoverTile === i || s.focusTile === i);
     const isHint = !solved && s.hintTile === i && s.hintTimer > 0;
     const angle = (s.tileAngles && s.tileAngles[i]) || 0;
 
     // 3D extruded tile slab base (darker bottom bevel)
     box('rgba(22,8,4,.65)', x + 3, y + 7, size - 6, size - 4, 12);
-    box(isLit ? '#692a14' : '#4a1c10', x + 3, y + 6, size - 6, size - 5, 12);
+    box(isLocked ? '#332924' : isLit ? '#692a14' : '#4a1c10', x + 3, y + 6, size - 6, size - 5, 12);
 
-    // Top beveled terracotta tile face
+    // Top beveled terracotta tile face (slate-bronze if locked anchor tile)
     const tileGrad = c.createRadialGradient(mx, my - size * 0.18, size * 0.05, mx, my, size * 0.68);
-    if (isLit) {
+    if (isLocked) {
+      tileGrad.addColorStop(0, isLit ? '#7c6148' : '#57483e');
+      tileGrad.addColorStop(1, isLit ? '#4d3626' : '#352b25');
+    } else if (isLit) {
       tileGrad.addColorStop(0, '#d8723c');
       tileGrad.addColorStop(0.65, '#aa4a25');
       tileGrad.addColorStop(1, '#7c3018');
@@ -349,15 +357,20 @@ function drawKolam() {
       1.6, x + 14, y + 3.5, x + size - 14, y + 3.5
     );
     strokeBox(
-      isHint ? '#ffd23f' : isLit ? 'rgba(255,214,90,.72)' : 'rgba(255,244,214,.18)',
-      isHint ? 3 : isLit ? 1.8 : 1.2,
+      isHint ? '#ffd23f' : isLocked ? '#d4a23a' : isLit ? 'rgba(255,214,90,.72)' : 'rgba(255,244,214,.18)',
+      isHint ? 3 : isLocked ? 2.2 : isLit ? 1.8 : 1.2,
       x + 3, y + 2, size - 6, size - 8, 12
     );
 
-    // Embossed corner pulli dots
+    // Embossed corner pulli dots (brass clamps on locked anchor tiles)
     const inset = 11;
     for (const [dx, dy] of [[inset, inset - 1], [size - inset, inset - 1], [inset, size - inset - 4], [size - inset, size - inset - 4]]) {
-      disc(isLit ? 'rgba(255,220,107,.65)' : 'rgba(255,244,214,.28)', x + dx, y + dy, 2.2);
+      if (isLocked) {
+        box('#e0b34c', x + dx - 3, y + dy - 3, 6, 6, 1.5);
+        disc('#543a10', x + dx, y + dy, 1.2);
+      } else {
+        disc(isLit ? 'rgba(255,220,107,.65)' : 'rgba(255,244,214,.28)', x + dx, y + dy, 2.2);
+      }
     }
 
     if (isLit) glow(mx, my - 2, size * 0.56, '255,210,63', 0.45);
@@ -437,18 +450,43 @@ function drawKolam() {
       disc(isLit ? '#fff8d4' : '#fff4d6', 0, 0, Math.max(4.5, size * 0.06));
     }
     c.restore();
+
+    // Sacred Diya Checkpoint emblem on required tiles
+    if (isCheckpoint) {
+      const dx = x + size - 18;
+      const dy = y + size - 18;
+      if (isLit) {
+        glow(dx, dy - 4, 18, '255,205,65', 0.85);
+        disc('#ff8a1f', dx, dy - 5, 3.6, 6.2 + Math.sin(s.time * 12 + i) * 0.8);
+        disc('#fff8d4', dx, dy - 4, 1.8, 3.4);
+      } else {
+        ring('rgba(255,210,95,.55)', 1.5, dx, dy, 8, 4.5);
+      }
+      disc(isLit ? '#ffd25e' : '#8c6932', dx, dy + 1, 7, 3.5);
+      disc(isLit ? '#ff9d1c' : '#573f1b', dx, dy, 5, 2.2);
+    }
   });
 
   const displayPattern = solved ? Math.min(3, s.level) : Math.min(3, s.level + 1);
-  label(`Pattern ${displayPattern} of 3`, 192, 42, 22, '#ffd23f');
+  label(`Pattern ${displayPattern}/3`, 122, 42, 20, '#ffd23f');
+  label(`Diyas ${diyasLit}/${checkpoints.length}`, 286, 42, 17, diyasLit === checkpoints.length ? '#ffd23f' : '#ffe5a3');
   const limit = s.stepLimit || 0;
   const stepsLeft = limit ? limit - s.turns : Infinity;
-  const turnText = limit ? `Steps: ${s.turns}/${limit} (Par ${s.par})` : `Turns: ${s.turns} (Par ${s.par})`;
-  label(turnText, 442, 42, 17, limit && stepsLeft <= 3 ? '#ff9c78' : '#fff4d6');
+  const turnText = limit ? `Steps ${s.turns}/${limit} (Par ${s.par})` : `Turns ${s.turns} (Par ${s.par})`;
+  label(turnText, 474, 42, 17, limit && stepsLeft <= 3 ? '#ff9c78' : '#fff4d6');
 
   const earnedStars = Kolam.stars(Math.max(1, s.turns), s.par);
   for (let k = 0; k < 3; k++) {
-    starShape(k < earnedStars ? '#ffd23f' : 'rgba(255,244,214,.22)', 294 + k * 26, 444, 10.5);
+    starShape(k < earnedStars ? '#ffd23f' : 'rgba(255,244,214,.22)', 294 + k * 26, 448, 10);
+  }
+  if (s.levelTimeLimit > 0 && !solved) {
+    const tUrgent = s.levelTimeLeft <= 15;
+    box('rgba(32,12,6,.82)', 432, 434, 98, 26, 13);
+    strokeBox(tUrgent ? '#ff8f70' : '#ffd23f', 1.5, 432, 434, 98, 26, 13);
+    label(fmtTime(s.levelTimeLeft), 481, 453, 15, tUrgent ? '#ff9c78' : '#ffd23f');
+  }
+  if (s.locked && s.locked.length && !solved) {
+    label('Brass-clamped = Locked', 152, 452, 12, '#e8cb8c');
   }
 
   if (solved) {
@@ -463,6 +501,11 @@ function drawKolam() {
     strokeBox('#ff8f70', 2.5, 160, 206, 320, 84, 18);
     label('Out of steps!', 320, 242, 26, '#ff9c78');
     label('Press Reset (R) to try this shrine again', 320, 270, 14, '#fff4d6');
+  } else if (s.levelTimeOut) {
+    box('rgba(42,16,6,.88)', 160, 206, 320, 84, 18);
+    strokeBox('#ff8f70', 2.5, 160, 206, 320, 84, 18);
+    label("Time's up!", 320, 242, 26, '#ff9c78');
+    label('Press Reset (R) to restart this shrine', 320, 270, 14, '#fff4d6');
   }
   drawParticles();
   drawPopups();
