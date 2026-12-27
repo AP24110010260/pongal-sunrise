@@ -120,7 +120,7 @@ function drawVillage() {
   for (const k of CROPS) if (!s.bag.includes(k.name)) {
     glow(k.x, k.y, 34, '255,240,150');
     crop(k.name, k.x, k.y, s.time);
-    label(k.name, k.x, k.y + 34, 13);
+    if (s.scene === 'village') label(k.name, k.x, k.y + 34, 13);
   }
   person(380, 355, '#7b3f6b', 0, '#cfc8c0');
   person(SHRINE.x + 58, SHRINE.y + 5, '#e8860c');
