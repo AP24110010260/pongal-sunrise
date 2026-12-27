@@ -15,6 +15,13 @@ function scenery() {
     disc('rgba(255,245,225,.55)', x, y, 34, 9);
     disc('rgba(255,245,225,.55)', x + 14, y - 6, 18, 11);
   }
+  // Distant sunrise birds gliding peacefully across the sky
+  for (let i = 0; i < 4; i++) {
+    const bx = (s.time * (18 + i * 4) + i * 170) % 700 - 30;
+    const by = 48 + Math.sin(s.time * 1.4 + i * 2) * 8 + i * 11;
+    const wing = Math.sin(s.time * 6 + i * 1.7) * 4;
+    line('rgba(46,24,14,.55)', 1.6, bx - 7, by - wing, bx, by, bx + 7, by - wing);
+  }
   shape('#51756a', 0, 170, 90, 90, 200, 150, 320, 100, 450, 155, 560, 85, 640, 140, 640, 180);
   box(s.level ? '#5d9b3f' : '#7d8048', 0, 160, 640, 320);
   for (const fx of [20, 450]) for (let row = 0; row < 5; row++) for (let i = 0; i < 17; i++) {
@@ -82,10 +89,14 @@ function drawVillage() {
   // Well and cow
   disc('#8d8479', 190, 250, 24, 14);
   disc('#24566b', 190, 247, 17, 8);
+  const rip = (s.time * 0.8) % 1;
+  ring(`rgba(190,235,245,${(1 - rip) * 0.45})`, 1.4, 190, 247, 4 + rip * 11, 2 + rip * 5);
   line('#5a3018', 4, 168, 250, 168, 212, 212, 212, 212, 250);
   disc('#f4ead8', 90, 205, 28, 16);
   disc('#8a5532', 80, 200, 10, 7);
   disc('#f4ead8', 118, 192, 11, 12);
+  // Subtle garland on the festive village cow once shrines awaken
+  if (s.level >= 2) line('#ff8a1f', 3, 108, 201, 116, 206, 124, 201);
   line('#5a3018', 4, 74, 218, 74, 232);
   line('#5a3018', 4, 104, 218, 104, 232);
   disc('#22130c', 121, 190, 2);
@@ -114,6 +125,14 @@ function drawVillage() {
   person(380, 355, '#7b3f6b', 0, '#cfc8c0');
   person(SHRINE.x + 58, SHRINE.y + 5, '#e8860c');
   pot(POT.x, POT.y);
+  // Warm steam rising from the Pongal pot once all three shrines are lit
+  if (s.level >= 3 || s.scene === 'finale') {
+    for (let i = 0; i < 4; i++) {
+      const sy = POT.y - 24 - ((s.time * 24 + i * 16) % 52);
+      const sx = POT.x + Math.sin(s.time * 2.5 + i * 1.8) * 8;
+      disc('rgba(255,250,240,.28)', sx, sy, 5 + (POT.y - 24 - sy) * 0.08);
+    }
+  }
 
   if (s.scene === 'finale') {
     ['#d94666', '#2d8a84', '#e8860c', '#7b3f6b'].forEach((col, i) =>
@@ -248,19 +267,62 @@ function drawKolam() {
       [4, 0, half],
       [8, -half, 0],
     ];
-    for (const [bit, ex, ey] of arms) {
-      if (!(mask & bit)) continue;
-      line(strokeOuter, armWidth + 4, 0, 0, ex, ey);
-      line(strokeMain, armWidth, 0, 0, ex, ey);
-      line('rgba(255,255,255,.45)', Math.max(1.8, armWidth * 0.28), 0, 0, ex, ey);
-      if (isLit) {
-        const phase = (s.time * 1.15 + i * 0.17) % 1;
-        disc('#ffffff', ex * phase, ey * phase, 3.2);
+    const activeArms = arms.filter(([bit]) => mask & bit);
+    const isCorner =
+      activeArms.length === 2 &&
+      !((mask === 5) || (mask === 10));
+
+    function strokePath(colour, width) {
+      c.strokeStyle = colour;
+      c.lineWidth = width;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      if (isCorner) {
+        const [, x1, y1] = activeArms[0];
+        const [, x2, y2] = activeArms[1];
+        c.moveTo(x1, y1);
+        c.quadraticCurveTo(0, 0, x2, y2);
+      } else {
+        for (const [, ex, ey] of activeArms) {
+          c.moveTo(0, 0);
+          c.lineTo(ex, ey);
+        }
+      }
+      c.stroke();
+    }
+
+    strokePath(strokeOuter, armWidth + 4);
+    strokePath(strokeMain, armWidth);
+    strokePath('rgba(255,255,255,.45)', Math.max(1.8, armWidth * 0.28));
+
+    if (isLit) {
+      const t = (s.time * 0.95 + i * 0.17) % 1;
+      if (isCorner) {
+        const [, x1, y1] = activeArms[0];
+        const [, x2, y2] = activeArms[1];
+        const inv = 1 - t;
+        const bx = inv * inv * x1 + t * t * x2;
+        const by = inv * inv * y1 + t * t * y2;
+        disc('#ffffff', bx, by, 3.4);
+      } else {
+        for (const [, ex, ey] of activeArms) {
+          disc('#ffffff', ex * t, ey * t, 3.2);
+        }
       }
     }
-    // Traditional center flower/pulli knot
-    disc(isLit ? '#ff9d1c' : '#d6b28a', 0, 0, Math.max(7.5, size * 0.1));
-    disc(isLit ? '#fff8d4' : '#fff4d6', 0, 0, Math.max(4.5, size * 0.06));
+    // Traditional center pulli flower knot (offset subtly toward inner curve on corners)
+    if (isCorner) {
+      const [, x1, y1] = activeArms[0];
+      const [, x2, y2] = activeArms[1];
+      const kx = (x1 + x2) * 0.22;
+      const ky = (y1 + y2) * 0.22;
+      disc(isLit ? '#ff9d1c' : '#d6b28a', kx, ky, Math.max(6, size * 0.08));
+      disc(isLit ? '#fff8d4' : '#fff4d6', kx, ky, Math.max(3.6, size * 0.048));
+    } else {
+      disc(isLit ? '#ff9d1c' : '#d6b28a', 0, 0, Math.max(7.5, size * 0.1));
+      disc(isLit ? '#fff8d4' : '#fff4d6', 0, 0, Math.max(4.5, size * 0.06));
+    }
     c.restore();
   });
 
@@ -387,4 +449,29 @@ function drawCook() {
   });
   drawParticles();
   drawPopups();
+}
+
+function drawHelpOverlay() {
+  box('rgba(20,10,5,.82)', 0, 0, 640, 480);
+  box('rgba(52,22,11,.96)', 68, 56, 504, 368, 20);
+  strokeBox('#ffd23f', 2.5, 68, 56, 504, 368, 20);
+  label('Pongal: Sunrise of the Harvest', 320, 102, 24, '#ffd23f');
+  c.font = '15px Georgia, serif';
+  c.fillStyle = '#ffe5a3';
+  c.textAlign = 'center';
+  const lines = [
+    'Celebrate Thai Pongal: gather 6 harvest gifts, awaken 3',
+    'Pulli-Kolam light circuits, and cook the sweet rice pot.',
+    '',
+    'Village: WASD / Arrows or click any crop, shrine, or pot',
+    'Interact: E (or auto-walk by clicking the object)',
+    'Harvest: Space or tap inside green (gold = Perfect +80)',
+    'Kolam: Click tile (or Arrows + Space)  •  H Hint  •  R Reset',
+    'Cooking: Order the 6 gifts, keep heat green, shout in gold',
+    'Pause: P   •   Close this guide: ?, Esc, or click anywhere',
+  ];
+  lines.forEach((txt, idx) => {
+    c.fillStyle = idx < 2 ? '#ffe5a3' : idx === 8 ? '#ffd23f' : '#fff4d6';
+    c.fillText(txt, 320, 146 + idx * 28);
+  });
 }

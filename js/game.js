@@ -116,6 +116,7 @@ function reset(saved = {}) {
     hintTile: -1,
     hintTimer: 0,
     autoInteract: null,
+    showHelp: false,
     ...saved,
   };
   Sound.setScene('title');
@@ -355,7 +356,12 @@ function rotateKolamTile(i) {
   const potY = KOLAM_OY + KOLAM_BOARD - KOLAM_BOARD / (s.n * 2);
   spawnBurst(KOLAM_OX + KOLAM_BOARD + 54, potY, 26, ['#ffd23f', '#ff9d1c', '#fff4d6']);
   save();
-  say(['', 'Water flows to the fields!', 'The lamps are lit!', 'The hearth awakens!'][s.level]);
+  say([
+    '',
+    'Water flows to the fields! (Thai Pongal honours the sun and harvest.)',
+    'The lamps are lit! (Decorated Kolams welcome prosperity and warmth.)',
+    'The hearth awakens! (Now gather around the clay pot to cook Pongal.)',
+  ][s.level]);
   setupKolamButtons();
 }
 
@@ -519,7 +525,7 @@ let last = 0;
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!s.paused) update(dt);
+  if (!s.paused && !s.showHelp) update(dt);
   ({ kolam: drawKolam, harvest: drawHarvest, cook: drawCook }[s.scene] || drawVillage)();
   if (s.scene === 'title') {
     box('rgba(36,16,6,.68)', 90, 188, 460, 158, 24);
@@ -528,7 +534,9 @@ function loop(now) {
     label('Sunrise of the Harvest', 320, 316, 28, '#fff4d6');
     petals(30);
   }
-  if (s.paused) {
+  if (s.showHelp) {
+    drawHelpOverlay();
+  } else if (s.paused) {
     box('rgba(20,10,5,.72)', 0, 0, 640, 480);
     label('Paused', 320, 230, 48, '#ffd23f');
     label('Press Resume or P', 320, 276, 18);
@@ -564,6 +572,7 @@ canvas.addEventListener('pointerleave', () => {
 
 canvas.addEventListener('pointerdown', (e) => {
   Sound.start();
+  if (s.showHelp) { toggleHelp(false); return; }
   const [x, y] = canvasPoint(e);
   if (s.paused) return;
   if (s.scene === 'village') {
@@ -595,6 +604,8 @@ canvas.addEventListener('pointerdown', (e) => {
 addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (key.startsWith('arrow') || key === ' ') e.preventDefault();
+  if (key === '?' || key === 'escape' && s.showHelp) return toggleHelp();
+  if (s.showHelp) return;
   if (key === 'p') return $('pause').onclick();
   if (s.paused) return;
   s.keys[key] = true;
@@ -627,6 +638,19 @@ addEventListener('keydown', (e) => {
 
 addEventListener('keyup', (e) => { s.keys[e.key.toLowerCase()] = false; });
 
+function toggleHelp(force) {
+  s.showHelp = typeof force === 'boolean' ? force : !s.showHelp;
+  Sound.setPaused(s.paused || s.showHelp);
+  $('actions').inert = s.paused || s.showHelp;
+  $('helpBtn').setAttribute('aria-pressed', String(s.showHelp));
+}
+
+$('helpBtn').onclick = () => {
+  Sound.start();
+  Sound.click();
+  toggleHelp();
+};
+
 $('mute').onclick = () => {
   Sound.start();
   Sound.setMuted(!Sound.muted);
@@ -634,6 +658,7 @@ $('mute').onclick = () => {
 };
 
 $('pause').onclick = () => {
+  if (s.showHelp) toggleHelp(false);
   s.paused = !s.paused;
   Sound.setPaused(s.paused);
   $('pause').textContent = s.paused ? 'Resume' : 'Pause';

@@ -2,27 +2,58 @@
 
 *Every pattern tells a story. Every harvest begins with hope.*
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-e8a317?style=flat-square&logo=github)](https://ap24110010260.github.io/pongal-sunrise/)
+[![Live Demo](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-e8a317?style=flat-square&logo=github)](https://ap24110010260.github.io/pongal-sunrise/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2d8a84?style=flat-square)](LICENSE)
-[![Tech](https://img.shields.io/badge/Built%20With-HTML5%20Canvas%20%7C%20Vanilla%20JS%20%7C%20Web%20Audio-0e4a55?style=flat-square)](#architecture)
+[![Zero Dependencies](https://img.shields.io/badge/Stack-HTML5%20Canvas%20%7C%20Vanilla%20JS%20%7C%20Web%20Audio-0e4a55?style=flat-square)](#technology-stack)
 
-A browser adventure celebrating **Pongal**, the Tamil harvest festival, when families cook freshly harvested rice in a clay pot and cheer *"Pongalo Pongal!"* as the milk boils over toward the rising sun.
+Built for **Round 2 – Festival-Based Game Development Challenge** (Team Unstop Igniters Club, SRM University-AP).
 
-> **Play online:** [ap24110010260.github.io/pongal-sunrise](https://ap24110010260.github.io/pongal-sunrise/)
+> **Play directly in your browser:** [https://ap24110010260.github.io/pongal-sunrise/](https://ap24110010260.github.io/pongal-sunrise/)  
+> **Public repository:** [https://github.com/AP24110010260/pongal-sunrise](https://github.com/AP24110010260/pongal-sunrise)
 
 ---
 
-## Story & Objective
+## Project Overview & Objectives
 
-The village is quiet before dawn and not yet ready for Pongal. Explore the village, gather **six harvest gifts**, awaken **three Kolam light-circuit shrines**, cook the festival pot, and bring the sunrise.
+**Pongal: Sunrise of the Harvest** is a cozy, zero-dependency 2D browser adventure celebrating **Pongal**, the Tamil harvest festival held in mid-January to thank the Sun, nature, cattle, and farmers for an abundant harvest.
 
-## Key Features
+As the village wakes before dawn, nothing is ready for the celebration. The player must:
+1. Explore the living village and gather **six traditional harvest offerings**.
+2. Awaken **three Kolam light-circuit shrines** (`3×3`, `4×4`, `5×5`) so sunlight physically flows across the courtyard into the Pongal pot.
+3. Cook the sweet rice in the decorated clay pot—adding each offering in order, tending the hearth fire, and cheering *"Pongalo Pongal!"* at the exact moment the milk boils over.
+4. Trigger the sunrise finale with animated villagers, drifting petals, rank, score, and achievements.
 
-- **Interactive Village Exploration:** Walk with keyboard or click/tap directly on any crop, the shrine, or the clay pot to auto-walk and interact. Live HUD progress pips track all 6 gifts and 3 Kolam shrines.
-- **Timing-Based Harvest Mini-Game:** Each of the six crops (`Rice`, `Sugarcane`, `Turmeric`, `Ginger`, `Milk`, `Flowers`) sweeps at a different speed. Land three cuts inside the green band—or hit the golden center for **Perfect (+80)** with spark bursts and feedback.
-- **Kolam Light-Circuit Puzzles (`3×3`, `4×4`, `5×5`):** Instead of acting as static decoration, the traditional pulli-dot Kolam drives the game's progression. Every board is procedurally generated, guaranteed solvable, never starts solved, includes a **par score & 1–3 star rating**, **smooth tile-rotation animations**, **entry/exit sunlight arrows**, **Hint (`H`)**, **Reset (`R`)**, and keyboard controls. Each lit shrine visibly transforms the village (greener fields, lit oil lamps, glowing hearth).
-- **Pongal Cooking Finale:** Add all six offerings in traditional order, manage the hearth fire inside the green heat zone, watch the **foam/boil-over gauge** rise into the golden shout window, and call out *"Pongalo Pongal!"* at the peak before finishing with the sunrise celebration.
-- **Zero-Dependency Audio & Visual Craft:** HiDPI (`devicePixelRatio`) vector rendering on HTML5 Canvas, inline SVG favicon, responsive festive layout, and procedural Carnatic-inspired **Web Audio** melodies per scene with persisted mute/volume and game-save state in `localStorage`.
+---
+
+## Festival Theme, Concept & Originality
+
+### Cultural Authenticity
+Pongal celebrates gratitude toward the sun (*Surya*), the land, and farm animals. Key festival rituals are woven directly into playable mechanics rather than pasted onto a generic genre:
+- **Six Offerings:** `Turmeric`, `Ginger`, `Milk`, `Rice`, `Sugarcane`, and `Flowers`—each tied to preparing and decorating the ceremonial Pongal pot.
+- **Sikku/Pulli Kolam:** Traditional Tamil rice-flour courtyard patterns drawn around dot grids (*pulli*), rendered with smooth quadratic Bézier curves, pulli knots, and glowing sunlight beads.
+- **Pongalo Pongal!:** The joyful shout made as milk overflows the clay pot becomes a real-time heat-and-foam timing finale.
+- **Progressive Dawn Transformation:** Each awakened shrine visibly brightens the sky, shifts fields from dry to golden green, lights clay oil lamps, garlands the village cow, and sends steam rising from the pot.
+
+### What Makes It Unique
+Most festival-themed minigames treat cultural motifs as background decoration. In **Pongal: Sunrise of the Harvest**, the **Kolam is a working optical circuit** whose procedurally generated, guaranteed-solvable curves connect the rising sun directly to the festival hearth—linking exploration, rhythm/timing harvesting, spatial puzzle solving, and heat-management cooking into one cohesive dawn-to-sunrise narrative arc.
+
+---
+
+## Game Features & Gameplay Mechanics
+
+| Phase | Core Mechanic | Highlights |
+|---|---|---|
+| **1. Village Exploration** | WASD/Arrows or click-to-move | Click/tap any crop, shrine, or pot to auto-walk & interact; live HUD progress pips (6 gifts + 3 shrines); sunrise birds, rippling well, swaying paddy, steam & lamps. |
+| **2. Harvest Timing** | Stop the sweeping marker inside the target band | 6 distinct crop speeds; 3 cuts per crop; **gold center = Perfect (+80)**, **green = Good (+50)**, miss feedback (`Too early`/`Too late`, `-10`, micro-shake & sparks). |
+| **3. Kolam Light Circuit** | Rotate curved Sikku-Kolam tiles to bridge sun → pot | Procedural `3×3`, `4×4`, and `5×5` boards; guaranteed solvable & never starts solved; smooth clipped rotation easing; pulli dot grid & glowing entry/exit arrows; **Hint (`H`)**, **Reset (`R`)**, keyboard controls, par & **1–3 star rating**. |
+| **4. Pongal Cooking** | Ordered ingredients + heat & foam balance | Add offerings in traditional sequence; stoke fire to hold green heat band; **visible foam/boil-over gauge** highlighting the golden shout window; clear early-shout feedback. |
+| **5. Sunrise Finale** | Score, rank & achievements | Persistent best score (`localStorage`); titles (`Village Helper`, `Kolam Keeper`, `Harvest Master`); achievements including `Kolam Master` (`9/9` stars) and `Perfect Harvest`. |
+
+### Additional Quality-of-Life Features
+- **Quick Help Overlay (`?` / `Esc`):** View controls and festival context from any scene without losing progress.
+- **HiDPI Crisp Rendering:** Scales dynamically with `devicePixelRatio` around a clean `640×480` logical coordinate space.
+- **Procedural Web Audio:** Distinct Carnatic-inspired pentatonic scales per scene, triangle/bass chime envelopes, tactile SFX, pause silencing, and persisted volume/mute.
+- **Validated Save System:** Saves progress, player position, and Kolam stars in `localStorage` with strict schema validation.
 
 ---
 
@@ -30,55 +61,97 @@ The village is quiet before dawn and not yet ready for Pongal. Explore the villa
 
 | Action | Desktop | Mobile |
 |---|---|---|
-| Move / Interact | `WASD`, Arrow keys, or click ground / object | Tap the ground or object |
+| Move / Auto-interact | `WASD`, Arrow keys, or click ground / object | Tap ground or object |
 | Interact | `E` | **Interact** button |
 | Harvest Cut / Stoke / Shout | `Space` | Action button / tap canvas |
 | Rotate Kolam Tile | Click tile, or Arrows + `Space` / `Enter` | Tap tile |
 | Kolam Hint / Reset | `H` / `R` | **Hint** / **Reset** buttons |
+| Quick Help Overlay | `?` (`Esc` to close) | **`?`** button |
 | Pause / Resume | `P` | **Pause** button |
 
 ---
 
-## Architecture
+## Technology Stack
 
-No build step, bundler, framework, or backend—just static assets deployed directly to GitHub Pages.
+- **Rendering:** HTML5 Canvas 2D API (procedural vector art, HiDPI scaling)
+- **Logic:** Vanilla JavaScript (ES6+, zero frameworks, zero runtime dependencies)
+- **Audio:** Web Audio API (real-time synthesis)
+- **Styling & Layout:** Responsive CSS3 + semantic HTML5
+- **Testing:** Built-in Node.js test runner (`node:assert/strict`) for Kolam logic
+- **CI/CD & Hosting:** GitHub Actions + GitHub Pages (`.github/workflows/pages.yml`)
+- **Development Tools:** Built with the assistance of AI tools (as permitted by competition rules)
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  Input["Input (Keyboard / Pointer / Touch)"] --> Game["game.js\nState Machine, Physics & Save"]
+  Game --> Kolam["kolam.js\nGeneration, BFS Trace & Hints"]
+  Game --> Audio["audio.js\nWeb Audio Synth & Scales"]
+  Game --> Render["render.js\nScene & UI Drawing"]
+  Art["art.js\nHiDPI Canvas & Vector Primitives"] --> Render
+  Kolam --> Render
+  CSS["style.css + index.html\nResponsive Shell & HUD Pips"] --> Game
+```
+
+### Project Structure
 
 ```text
-├── index.html                  # Semantic layout, metadata, inline favicon, HUD shell
-├── css/style.css               # Responsive festive styling, HUD pips, button states
+├── index.html                  # Semantic layout, metadata, inline SVG favicon, HUD shell
+├── css/style.css               # Festive responsive backdrop, card framing, pips, buttons
 ├── js/
-│   ├── audio.js                # Procedural Web Audio scales, SFX, mute/volume persistence
-│   ├── kolam.js                # Solvable circuit generation, BFS light tracing, hints, par/stars
-│   ├── art.js                  # HiDPI Canvas scaling and reusable vector artwork helpers
-│   ├── render.js               # Village, Kolam, Harvest, Cooking, and Finale rendering
-│   └── game.js                 # Game loop, state machine, input, particles, validated saving
-├── screenshots/                # Earlier preview captures of core scenes
+│   ├── audio.js                # Procedural Web Audio melodies, SFX, persisted settings
+│   ├── kolam.js                # Solvable circuit generation, BFS light tracing, hints, stars
+│   ├── art.js                  # HiDPI Canvas setup and reusable vector drawing primitives
+│   ├── render.js               # Village, curved Kolam, Harvest, Cooking, Finale & Help scenes
+│   └── game.js                 # Core loop, scene machine, input, particles, validated saves
+├── tests/
+│   └── kolam.test.js           # Automated verification suite (600 generated boards)
+├── screenshots/                # Preview captures of core scenes
 ├── .github/workflows/pages.yml # Automated GitHub Pages deployment on push to main
-├── .nojekyll                   # Bypass Jekyll processing on GitHub Pages
+├── .nojekyll                   # Disables Jekyll processing for static serving
+├── .gitignore                  # Ignores OS/log artifacts
 └── LICENSE                     # MIT License
 ```
 
 ---
 
-## Run Locally
+## Installation, Setup & Verification
+
+No installation, bundler, or build step is required.
 
 ```bash
+# 1. Clone the repository
 git clone https://github.com/AP24110010260/pongal-sunrise.git
 cd pongal-sunrise
+
+# 2. Run a local static server
 python3 -m http.server 8000
 ```
 
-Then open [http://localhost:8000](http://localhost:8000).
+Open [http://localhost:8000](http://localhost:8000) in any modern browser.
+
+### Run Automated Logic Tests
+
+```bash
+node tests/kolam.test.js
+```
+
+Validates 4-step rotation symmetry, shortest-turn par calculation, star scoring, and **600 procedurally generated Kolam boards** (`200` each for `3×3`, `4×4`, and `5×5`)—confirming zero boards start solved, 100% are solvable, and the hint solver always converges.
+
+---
 
 ## Deployment
 
-This repository includes [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which automatically deploys the static site to GitHub Pages on every push to `main`. In GitHub repository settings, go to **Settings → Pages → Source** and select **GitHub Actions**.
+Every push to `main` automatically deploys to GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (`Settings → Pages → Source: GitHub Actions`).
 
 ---
 
 ## Screenshots
 
-> Early preview captures (before the HiDPI, pulli-dot Kolam, progress pips, and foam-gauge upgrades).
+> Preview captures of core scenes from the initial build. Launch the [live demo](https://ap24110010260.github.io/pongal-sunrise/) to experience the latest curved Sikku-Kolam visuals, pulli-dot grid, HiDPI rendering, HUD progress pips, quick-help overlay, and cooking foam gauge.
 
 | Title | Village | Kolam Circuit |
 |---|---|---|
@@ -93,15 +166,15 @@ This repository includes [`.github/workflows/pages.yml`](.github/workflows/pages
 ## Author
 
 **Bhogi Shanmukha Tagore**  
-B.Tech CSE, SRM University-AP  
+B.Tech Computer Science & Engineering, SRM University-AP  
 GitHub: [@AP24110010260](https://github.com/AP24110010260)
 
-## Credits & Notes
+## Credits & References
 
-- All artwork is drawn procedurally in code using the HTML5 Canvas 2D API.
-- All music and sound effects are synthesised in real time using the Web Audio API.
-- Uses system serif fonts and zero external assets or third-party runtime libraries.
-- Built with the assistance of AI tools.
+- **Visuals:** 100% procedural HTML5 Canvas 2D vector art; zero external image assets.
+- **Audio:** 100% real-time Web Audio API synthesis; zero external audio files.
+- **Typography:** System Georgia serif fonts; zero third-party font requests.
+- **AI Disclosure:** AI coding assistance was used during development, testing, and documentation polishing in accordance with Round 2 guidelines.
 
 ## License
 
