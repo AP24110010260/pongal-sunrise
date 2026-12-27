@@ -224,7 +224,14 @@ function drawVillage() {
     }
   }
 
-  if (s.scene === 'finale') {
+  if (s.scene === 'timeout') {
+    box('rgba(32,12,8,.84)', 105, 126, 430, 190, 22);
+    strokeBox('#ff8f70', 3, 105, 126, 430, 190, 22);
+    label('Sunset Fell', 320, 176, 36, '#ff9c78');
+    label(`Score ${s.score}  •  Mode: ${MODES[s.mode].label}`, 320, 218, 19, '#fff4d6');
+    label(`Gifts ${s.bag.length}/6  •  Kolams ${s.level}/3`, 320, 250, 18, '#ffd23f');
+    label('Try again or switch to Easy for relaxed play', 320, 286, 14, '#ffe5a3');
+  } else if (s.scene === 'finale') {
     ['#d94666', '#2d8a84', '#e8860c', '#7b3f6b'].forEach((col, i) =>
       person(130 + i * 125, 430 - Math.abs(Math.sin(s.time * 4 + i)) * 18, col, s.time + i)
     );
@@ -433,8 +440,11 @@ function drawKolam() {
   });
 
   const displayPattern = solved ? Math.min(3, s.level) : Math.min(3, s.level + 1);
-  label(`Pattern ${displayPattern} of 3`, 200, 42, 22, '#ffd23f');
-  label(`Turns: ${s.turns}  (Par ${s.par})`, 432, 42, 18, '#fff4d6');
+  label(`Pattern ${displayPattern} of 3`, 192, 42, 22, '#ffd23f');
+  const limit = s.stepLimit || 0;
+  const stepsLeft = limit ? limit - s.turns : Infinity;
+  const turnText = limit ? `Steps: ${s.turns}/${limit} (Par ${s.par})` : `Turns: ${s.turns} (Par ${s.par})`;
+  label(turnText, 442, 42, 17, limit && stepsLeft <= 3 ? '#ff9c78' : '#fff4d6');
 
   const earnedStars = Kolam.stars(Math.max(1, s.turns), s.par);
   for (let k = 0; k < 3; k++) {
@@ -448,6 +458,11 @@ function drawKolam() {
     const gained = s.lastKolamScore || 0;
     label(`+${gained} pts  •  ${earnedStars} star${earnedStars === 1 ? '' : 's'}`, 320, 272, 15, '#fff4d6');
     petals(55);
+  } else if (s.outOfSteps) {
+    box('rgba(42,16,6,.88)', 160, 206, 320, 84, 18);
+    strokeBox('#ff8f70', 2.5, 160, 206, 320, 84, 18);
+    label('Out of steps!', 320, 242, 26, '#ff9c78');
+    label('Press Reset (R) to try this shrine again', 320, 270, 14, '#fff4d6');
   }
   drawParticles();
   drawPopups();

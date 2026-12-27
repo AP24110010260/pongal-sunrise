@@ -15,11 +15,60 @@ const KOLAM_BOARD = 344;
 const KOLAM_OX = (640 - KOLAM_BOARD) / 2;
 const KOLAM_OY = 76;
 
+const MODES = {
+  easy: {
+    label: 'Easy',
+    timeLimit: 0, // untimed cozy play
+    cropSpeed: 0.8,
+    bandBonus: 0.035,
+    stepExtra: 0, // unlimited steps
+    hints: Infinity,
+    heatDecay: 8,
+    scoreMult: 1,
+  },
+  medium: {
+    label: 'Medium',
+    timeLimit: 360, // 6:00
+    cropSpeed: 1,
+    bandBonus: 0,
+    stepExtra: 14,
+    hints: 3,
+    heatDecay: 11,
+    scoreMult: 1.25,
+  },
+  hard: {
+    label: 'Hard',
+    timeLimit: 210, // 3:30
+    cropSpeed: 1.32,
+    bandBonus: -0.025,
+    stepExtra: 6,
+    hints: 1,
+    heatDecay: 14.5,
+    scoreMult: 1.6,
+  },
+};
+
+let selectedMode = 'medium';
+try {
+  const m = localStorage.getItem('pongal-mode');
+  if (m && MODES[m]) selectedMode = m;
+} catch { /* storage blocked */ }
+
 let s, best = 0;
 try { best = Number(localStorage.getItem('pongal-best')) || 0; } catch { /* storage blocked */ }
 
-const band = () => 0.14 - s.bag.length * 0.01;
+const modeCfg = () => MODES[s.mode] || MODES.medium;
+const band = () => Math.max(0.055, 0.14 - s.bag.length * 0.01 + modeCfg().bandBonus);
 const say = (text) => { $('msg').textContent = text; };
+const fmtTime = (sec) => {
+  const v = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+};
+const addPoints = (pts) => {
+  const gained = Math.round(pts * modeCfg().scoreMult);
+  s.score += gained;
+  return gained;
+};
 
 function spawnPopup(text, x, y, color = '#ffd23f', size = 18) {
   s.popups.push({ text, x, y, color, size, life: 1.05, max: 1.05, vy: -36 });
@@ -92,13 +141,21 @@ function save() {
       x: Math.round(s.x),
       y: Math.round(s.y),
       kolamStars: s.kolamStars,
+      mode: s.mode,
+      timeLeft: s.timeLeft,
+      hintsLeft: Number.isFinite(s.hintsLeft) ? s.hintsLeft : null,
     }));
   } catch { /* storage blocked */ }
 }
 
 function reset(saved = {}) {
+  const mode = saved.mode && MODES[saved.mode] ? saved.mode : selectedMode;
+  const cfg = MODES[mode];
   s = {
     scene: 'title',
+    mode,
+    timeLeft: typeof saved.timeLeft === 'number' ? saved.timeLeft : cfg.timeLimit,
+    hintsLeft: typeof saved.hintsLeft === 'number' ? saved.hintsLeft : cfg.hints,
     bag: [],
     level: 0,
     score: 0,
@@ -115,10 +172,13 @@ function reset(saved = {}) {
     focusTile: 0,
     hintTile: -1,
     hintTimer: 0,
+    stepLimit: 0,
+    outOfSteps: false,
     autoInteract: null,
     showHelp: false,
     ...saved,
   };
+  s.mode = mode;
   Sound.setScene('title');
 }
 
@@ -140,17 +200,43 @@ function loadSave() {
     const kolamStars = Array.isArray(raw.kolamStars)
       ? raw.kolamStars.slice(0, 3).map((v) => Math.min(3, Math.max(0, Math.floor(Number(v) || 0))))
       : [];
-    return { bag, level, score, x, y, kolamStars };
+    const mode = raw.mode && MODES[raw.mode] ? raw.mode : selectedMode;
+    const cfg = MODES[mode];
+    const timeLeft = typeof raw.timeLeft === 'number' && raw.timeLeft >= 0 ? raw.timeLeft : cfg.timeLimit;
+    const hintsLeft = typeof raw.hintsLeft === 'number' && raw.hintsLeft >= 0 ? raw.hintsLeft : cfg.hints;
+    return { bag, level, score, x, y, kolamStars, mode, timeLeft, hintsLeft };
   } catch {
     return null;
   }
 }
 
+function setMode(m) {
+  if (!MODES[m]) return;
+  selectedMode = m;
+  try { localStorage.setItem('pongal-mode', m); } catch { /* storage blocked */ }
+  title();
+}
+
+function modeSummary(m) {
+  const c = MODES[m];
+  const t = c.timeLimit ? `${fmtTime(c.timeLimit)} timer` : 'No timer';
+  const st = c.stepExtra ? `Par+${c.stepExtra} steps` : 'Unlimited steps';
+  const h = Number.isFinite(c.hints) ? `${c.hints} hint${c.hints === 1 ? '' : 's'}` : 'Unlimited hints';
+  return `${c.label}: ${t} • ${st} • ${h} • ${c.scoreMult}× score`;
+}
+
 function title() {
   reset();
-  say('Every pattern tells a story. Every harvest begins with hope.');
+  say(modeSummary(selectedMode));
   const saved = loadSave();
-  const list = [['New game', () => village()], ['How to play', help], ['Settings', settings, 'secondary']];
+  const list = [
+    ['Easy', () => setMode('easy'), selectedMode === 'easy' ? 'active-mode' : 'secondary'],
+    ['Medium', () => setMode('medium'), selectedMode === 'medium' ? 'active-mode' : 'secondary'],
+    ['Hard', () => setMode('hard'), selectedMode === 'hard' ? 'active-mode' : 'secondary'],
+    ['New game', () => village()],
+    ['How to play', help, 'secondary'],
+    ['Settings', settings, 'secondary'],
+  ];
   if (saved) list.push(['Continue', () => { reset(saved); village(); }]);
   buttons(list);
 }
@@ -243,17 +329,17 @@ function cut() {
 
   if (dist < perf) {
     s.hits++;
-    s.score += 80;
+    const gained = addPoints(80);
     Sound.perfect();
     spawnBurst(markerX, 320, 18, ['#ffd23f', '#fff4d6', '#57c84d']);
-    spawnPopup('Perfect! +80', 320, 265, '#ffd23f', 22);
+    spawnPopup(`Perfect! +${gained}`, 320, 265, '#ffd23f', 22);
     say(`Perfect cut! ${3 - s.hits} left for ${s.crop.name}.`);
   } else if (dist < b) {
     s.hits++;
-    s.score += 50;
+    const gained = addPoints(50);
     Sound.good();
     spawnBurst(markerX, 320, 12, ['#57c84d', '#ffd23f', '#fff4d6']);
-    spawnPopup('Good! +50', 320, 265, '#8ef083', 20);
+    spawnPopup(`Good! +${gained}`, 320, 265, '#8ef083', 20);
     say(`Good cut! ${3 - s.hits} left for ${s.crop.name}.`);
   } else {
     s.score = Math.max(0, s.score - 10);
@@ -282,8 +368,16 @@ function setupKolamButtons() {
     buttons([[s.level < 3 ? 'Next pattern' : 'Return to village', s.level < 3 ? kolam : village]]);
     return;
   }
+  if (s.outOfSteps) {
+    buttons([
+      ['Reset pattern (R)', resetKolam],
+      ['Back', village, 'secondary'],
+    ]);
+    return;
+  }
+  const hintLabel = Number.isFinite(s.hintsLeft) ? `Hint (${s.hintsLeft})` : 'Hint';
   buttons([
-    ['Hint', showKolamHint, 'secondary'],
+    [hintLabel, showKolamHint, 'secondary'],
     ['Reset', resetKolam, 'secondary'],
     ['Back', village, 'secondary'],
   ]);
@@ -298,6 +392,9 @@ function kolam() {
   s.solution = board.solution;
   s.pathIndices = board.pathIndices;
   s.par = board.par;
+  const extra = modeCfg().stepExtra;
+  s.stepLimit = extra ? s.par + extra : 0;
+  s.outOfSteps = false;
   s.tileAngles = Array(s.n * s.n).fill(0);
   s.turns = 0;
   s.done = false;
@@ -306,7 +403,8 @@ function kolam() {
   s.hoverTile = -1;
   s.focusTile = 0;
   Sound.setScene('kolam');
-  say(`Pattern ${s.level + 1} of 3: rotate tiles to carry sunlight from the sun (left) to the pot (right).`);
+  const limitNote = s.stepLimit ? ` (${s.stepLimit} steps max)` : '';
+  say(`Pattern ${s.level + 1} of 3${limitNote}: carry sunlight from the sun (left) to the pot (right).`);
   setupKolamButtons();
 }
 
@@ -315,24 +413,32 @@ function resetKolam() {
   s.tiles = [...s.initialTiles];
   s.tileAngles = Array(s.n * s.n).fill(0);
   s.turns = 0;
+  s.outOfSteps = false;
   s.hintTile = -1;
   s.hintTimer = 0;
   say('Board reset. Try again!');
+  setupKolamButtons();
 }
 
 function showKolamHint() {
-  if (s.scene !== 'kolam' || s.done) return;
+  if (s.scene !== 'kolam' || s.done || s.outOfSteps) return;
+  if (s.hintsLeft <= 0) {
+    Sound.bad();
+    return say(`No hints left in ${modeCfg().label} mode.`);
+  }
   const idx = Kolam.hint(s.tiles, s.solution, s.pathIndices);
   if (idx < 0) return;
+  if (Number.isFinite(s.hintsLeft)) s.hintsLeft--;
   s.hintTile = idx;
   s.hintTimer = 2.6;
   s.focusTile = idx;
   Sound.hint();
   say('Rotate the highlighted tile to extend the sunlight path.');
+  setupKolamButtons();
 }
 
 function rotateKolamTile(i) {
-  if (s.done || i < 0 || i >= s.n * s.n) return;
+  if (s.done || s.outOfSteps || i < 0 || i >= s.n * s.n) return;
   s.tiles[i] = Kolam.rotate(s.tiles[i]);
   s.tileAngles[i] = (s.tileAngles[i] || 0) - Math.PI / 2;
   s.turns++;
@@ -343,15 +449,23 @@ function rotateKolamTile(i) {
   Sound.rotate();
 
   const res = Kolam.trace(s.tiles, s.n);
-  if (!res.solved) return;
+  if (!res.solved) {
+    if (s.stepLimit && s.turns >= s.stepLimit) {
+      s.outOfSteps = true;
+      Sound.bad();
+      say('Out of steps! Press Reset (R) to try this shrine again.');
+      setupKolamButtons();
+    }
+    return;
+  }
 
   s.done = true;
   const earnedStars = Kolam.stars(s.turns, s.par);
   s.kolamStars[s.level] = earnedStars;
   s.level++;
-  const gained = Math.max(150, 520 - Math.max(0, s.turns - s.par) * 15) + earnedStars * 40;
+  const base = Math.max(150, 520 - Math.max(0, s.turns - s.par) * 15) + earnedStars * 40;
+  const gained = addPoints(base);
   s.lastKolamScore = gained;
-  s.score += gained;
   Sound.shrineLit();
   const potY = KOLAM_OY + KOLAM_BOARD - KOLAM_BOARD / (s.n * 2);
   spawnBurst(KOLAM_OX + KOLAM_BOARD + 54, potY, 26, ['#ffd23f', '#ff9d1c', '#fff4d6']);
@@ -422,12 +536,25 @@ function shout() {
     return say('Too early! Stoke the fire and wait until the foam reaches the golden band.');
   }
   s.overflowed = true;
-  const bonus = Math.max(300, Math.round(1000 - Math.abs(s.foam - 1) * 1600));
-  s.score += bonus;
+  const base = Math.max(300, Math.round(1000 - Math.abs(s.foam - 1) * 1600));
+  const bonus = addPoints(base);
   Sound.shrineLit();
   spawnBurst(320, 185, 28, ['#fffaf0', '#ffd23f', '#ff9d1c']);
   spawnPopup(`Pongalo Pongal! +${bonus}`, 320, 140, '#ffd23f', 22);
   say('Pongalo Pongal! Now add the rice, then the sugarcane sweet, then the flowers.');
+}
+
+function timeoutScene() {
+  s.scene = 'timeout';
+  s.timeLeft = 0;
+  Sound.bad();
+  try { localStorage.removeItem('pongal-save'); } catch { /* storage blocked */ }
+  say(`Time ran out in ${modeCfg().label} mode! Score ${s.score}. Try again or switch to Easy.`);
+  buttons([
+    ['Try again', () => { reset({ mode: s.mode }); village(); }],
+    ['Switch to Easy', () => { setMode('easy'); village(); }, 'secondary'],
+    ['Back to menu', title, 'secondary'],
+  ]);
 }
 
 function finale() {
@@ -449,6 +576,10 @@ function finale() {
 
 function update(dt) {
   s.time += dt;
+  if (modeCfg().timeLimit > 0 && ['village', 'harvest', 'kolam', 'cook'].includes(s.scene)) {
+    s.timeLeft = Math.max(0, s.timeLeft - dt);
+    if (s.timeLeft <= 0) return timeoutScene();
+  }
   if (s.shake > 0) s.shake = Math.max(0, s.shake - dt * 4.5);
   if (s.hintTimer > 0) s.hintTimer = Math.max(0, s.hintTimer - dt);
 
@@ -504,11 +635,11 @@ function update(dt) {
     }
   }
   if (s.scene === 'harvest') {
-    s.clock += dt * s.crop.speed;
+    s.clock += dt * s.crop.speed * modeCfg().cropSpeed;
     s.marker = (Math.sin(s.clock * 2.5) + 1) / 2;
   }
   if (s.scene === 'cook' && s.added >= 3 && !s.overflowed) {
-    s.heat = Math.max(0, s.heat - 11 * dt);
+    s.heat = Math.max(0, s.heat - modeCfg().heatDecay * dt);
     const ideal = s.heat > 45 && s.heat < 75;
     s.foam = Math.max(0, s.foam + (ideal ? 0.095 : s.heat >= 75 ? 0.2 : -0.04) * dt);
     if (s.foam > 1.25) {
@@ -543,8 +674,12 @@ function loop(now) {
   }
   const basket = s.scene === 'title' ? '' : `Basket: ${s.bag.join(', ') || 'empty'}`;
   if ($('bag').textContent !== basket) $('bag').textContent = basket;
-  const gText = s.scene === 'title' ? 'Pongal: Sunrise of the Harvest' : `${goal()}  •  Score ${s.score}`;
+  const timed = modeCfg().timeLimit > 0 && s.scene !== 'title' && s.scene !== 'finale';
+  const timerPart = timed ? `  •  ${fmtTime(s.timeLeft)}` : s.scene !== 'title' ? `  •  ${modeCfg().label}` : '';
+  const gText = s.scene === 'title' ? 'Pongal: Sunrise of the Harvest' : `${goal()}  •  Score ${s.score}${timerPart}`;
   if ($('goal').textContent !== gText) $('goal').textContent = gText;
+  const urgent = timed && s.timeLeft <= 30;
+  if ($('goal').classList.contains('urgent') !== urgent) $('goal').classList.toggle('urgent', urgent);
   updatePips();
   requestAnimationFrame(loop);
 }

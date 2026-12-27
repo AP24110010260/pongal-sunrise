@@ -49,6 +49,19 @@ Most festival-themed minigames treat cultural motifs as background decoration. I
 | **4. Pongal Cooking** | Ordered ingredients + heat & foam balance | Add offerings in traditional sequence; stoke fire to hold green heat band; **visible foam/boil-over gauge** highlighting the golden shout window; clear early-shout feedback. |
 | **5. Sunrise Finale** | Score, rank & achievements | Persistent best score (`localStorage`); titles (`Village Helper`, `Kolam Keeper`, `Harvest Master`); achievements including `Kolam Master` (`9/9` stars) and `Perfect Harvest`. |
 
+### Difficulty Modes
+
+Choose **Easy**, **Medium**, or **Hard** right from the title screen:
+
+| Mode | Sunrise Timer | Kolam Step Limit | Hints | Harvest Speed / Band | Heat Decay | Score Multiplier |
+|---|---|---|---|---|---|---|
+| **Easy** | No limit (cozy) | Unlimited | Unlimited | `0.8×` / Wider | Gentle (`8/s`) | `1.0×` |
+| **Medium** *(default)* | `6:00` | `Par + 14` | `3` | `1.0×` / Standard | Standard (`11/s`) | `1.25×` |
+| **Hard** | `3:30` | `Par + 6` | `1` | `1.32×` / Tighter | Brisk (`14.5/s`) | `1.6×` |
+
+- Reaching `0:00` in **Medium** or **Hard** triggers a friendly **Sunset Fell** summary with quick **Try again** / **Switch to Easy** buttons.
+- Running out of steps on a Kolam lets you press **Reset (`R`)** to retry that shrine immediately without losing overall progress.
+
 ### Additional Quality-of-Life Features
 - **Quick Help Overlay (`?` / `Esc`):** View controls and festival context from any scene without losing progress.
 - **HiDPI Crisp Rendering:** Scales dynamically with `devicePixelRatio` around a clean `640×480` logical coordinate space.

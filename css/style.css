@@ -191,6 +191,19 @@ button.secondary:active:not(:disabled) {
   box-shadow: 0 1px 0 #103238;
 }
 
+button.active-mode {
+  background: linear-gradient(180deg, #ffe066 0%, #ffae19 100%);
+  outline: 2.5px solid #fff4d6;
+  outline-offset: 1px;
+  box-shadow:
+    0 3px 0 #a35d04,
+    0 0 14px rgba(255, 210, 63, 0.55);
+}
+
+#goal.urgent {
+  color: #ff9c78;
+}
+
 @media (max-width: 560px) {
   body {
     padding: 6px;
