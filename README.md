@@ -151,7 +151,7 @@ Every push to `main` automatically deploys to GitHub Pages via [`.github/workflo
 
 ## Screenshots
 
-> Preview captures of core scenes from the initial build. Launch the [live demo](https://ap24110010260.github.io/pongal-sunrise/) to experience the latest curved Sikku-Kolam visuals, pulli-dot grid, HiDPI rendering, HUD progress pips, quick-help overlay, and cooking foam gauge.
+> Updated live captures of **Title**, **Village**, **Harvest**, and the curved **Sikku-Kolam Circuit** (with **Cooking** and **Finale** previews from the initial build). Launch the [live demo](https://ap24110010260.github.io/pongal-sunrise/) to play the full sunrise finale with the foam/boil-over gauge.
 
 | Title | Village | Kolam Circuit |
 |---|---|---|

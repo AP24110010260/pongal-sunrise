@@ -360,11 +360,11 @@ function drawHarvest() {
   glow(320, 185, 220, '255,230,130', 0.55);
   crop(s.crop.name, 320, 200, s.time, 3.8);
 
-  // Progress cut pips
+  // Progress cut pips (positioned cleanly above all crop tops)
   for (let i = 0; i < 3; i++) {
     const px = 280 + i * 40;
-    disc(i < s.hits ? '#ffd23f' : 'rgba(255,244,214,.2)', px, 96, 12);
-    ring('#fff4d6', 2, px, 96, 12);
+    disc(i < s.hits ? '#ffd23f' : 'rgba(255,244,214,.2)', px, 56, 12);
+    ring('#fff4d6', 2, px, 56, 12);
   }
 
   // Timing bar
